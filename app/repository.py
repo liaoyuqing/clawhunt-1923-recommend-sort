@@ -25,9 +25,12 @@ class TagRepository(Protocol):
 
 
 class CourseRepository(Protocol):
-    """课程目录读取协议。"""
+    """课程目录与学习记录读取协议。"""
 
     def list_courses(self, org_id: str, category_code: str | None = None) -> list[CourseInput]:
+        ...
+
+    def completed_courses(self, member_id: str) -> tuple[frozenset[str], frozenset[str]]:
         ...
 
 
@@ -86,6 +89,26 @@ class CountingTagRepository:
         tags = self.inner.tags_for_course(course_id)
         self.seen_dimensions.update(tag.dimension for tag in tags)
         return tags
+
+
+@dataclass
+class CountingCourseRepository:
+    """计数包装：AC1 用它断言退化路径一次都没读报名表。
+
+    关闭个性化的会员只需要 sort_weight 与开课日，已学课程是纯粹的画像数据。
+    退化分支不构造内层仓库、也不调用 completed_courses，所以这里记到 0
+    就是「一次都没读」，与标签计数是同一套证据逻辑。
+    """
+
+    inner: CourseRepository
+    completed_calls: int = 0
+
+    def list_courses(self, org_id: str, category_code: str | None = None) -> list[CourseInput]:
+        return self.inner.list_courses(org_id, category_code)
+
+    def completed_courses(self, member_id: str) -> tuple[frozenset[str], frozenset[str]]:
+        self.completed_calls += 1
+        return self.inner.completed_courses(member_id)
 
 
 class SqlCourseRepository:

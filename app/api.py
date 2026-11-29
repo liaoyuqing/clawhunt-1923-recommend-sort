@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 from app.config import load_settings
 from app.db import get_session
 from app.models import Course, Member
+from app.recommend import PersonalizationDisabledError
 from app.repository import SqlCourseRepository
-from app.service import build_catalog
+from app.service import build_catalog, build_degraded_catalog
 
 logger = logging.getLogger("acad.api")
 settings = load_settings()
@@ -48,6 +49,11 @@ def list_courses(
             result = build_catalog(session, member_id, window_days=settings.recommend_window_days)
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PersonalizationDisabledError:
+            # 边界兜底：会员在读取上下文之后又把开关关掉时，不让进程抛 500，
+            # 直接退化成纯运营排序，响应仍是 200 且没有任何标签查询。
+            logger.warning("personalization disabled mid-flight member=%s -> degraded", member_id)
+            result = build_degraded_catalog(session, member_id)
         window = result.entries[offset : offset + size]
         return JSONResponse(
             {
@@ -57,6 +63,7 @@ def list_courses(
                 "page_size": size,
                 "total": len(result.entries),
                 "tag_calls": result.tag_calls,
+                "enrollment_reads": result.enrollment_reads,
                 "items": [
                     {
                         "course_id": row.course_id,

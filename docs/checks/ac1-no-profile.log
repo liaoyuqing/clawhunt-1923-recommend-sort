@@ -2,10 +2,11 @@ AC编号 | 状态项 | 期望值 | 实测值 | 证据文件
 =============================
 
 AC1 | 关闭个性化会员的标签查询次数 | 0 | 0 | docs/checks/ac1-no-profile.log
+AC1 | 关闭个性化会员的报名表读取次数 | 0 | 0 | docs/checks/ac1-no-profile.log
 AC1 | 关闭个性化会员走的分支 | degraded | degraded | docs/checks/ac1-no-profile.log
 AC1 | 注入的哨兵仓库被调用次数 | 0 | 0 | docs/checks/ac1-no-profile.log
 AC1 | 对照组（个性化开启）标签查询次数 | >=1 | 3 | docs/checks/ac1-no-profile.log
 AC1 | 对照组走的分支 | personalized | personalized | docs/checks/ac1-no-profile.log
 
-SUMMARY personalization_enabled=false tag_link_calls=0 control_calls=3 result=PASS
+SUMMARY personalization_enabled=false tag_link_calls=0 enrollment_reads=0 control_calls=3 result=PASS
 RESULT=PASS

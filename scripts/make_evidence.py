@@ -122,15 +122,21 @@ def ac1(session, engine) -> str:
     detail = "tag_calls=0 branch=%s bomb_calls=0" % refused_result.branch
     rows = [
         "AC1 | 关闭个性化会员的标签查询次数 | 0 | %d | docs/checks/ac1-no-profile.log" % refused_result.tag_calls,
+        "AC1 | 关闭个性化会员的报名表读取次数 | 0 | %d | docs/checks/ac1-no-profile.log" % refused_result.enrollment_reads,
         "AC1 | 关闭个性化会员走的分支 | degraded | %s | docs/checks/ac1-no-profile.log" % refused_result.branch,
         "AC1 | 注入的哨兵仓库被调用次数 | 0 | %d | docs/checks/ac1-no-profile.log" % bomb.calls,
         "AC1 | 对照组（个性化开启）标签查询次数 | >=1 | %d | docs/checks/ac1-no-profile.log" % control_result.tag_calls,
         "AC1 | 对照组走的分支 | personalized | %s | docs/checks/ac1-no-profile.log" % control_result.branch,
     ]
-    summary = "personalization_enabled=false tag_link_calls=%d control_calls=%d result=%s" % (
-        refused_result.tag_calls,
-        control_result.tag_calls,
-        "PASS" if refused_result.tag_calls == 0 and control_result.tag_calls >= 1 else "FAIL",
+    assert refused_result.enrollment_reads == 0, "退化路径不得读报名表"
+    summary = (
+        "personalization_enabled=false tag_link_calls=%d enrollment_reads=%d control_calls=%d result=%s"
+        % (
+            refused_result.tag_calls,
+            refused_result.enrollment_reads,
+            control_result.tag_calls,
+            "PASS" if refused_result.tag_calls == 0 and control_result.tag_calls >= 1 else "FAIL",
+        )
     )
     write("ac1-no-profile.log", HEAD, rows, summary)
     return summary
@@ -172,7 +178,7 @@ def ac3(session, engine) -> str:
 
     course_a = add_course(session, "课程 A 供应链对接", "growth", 10, 7)
     link(session, "course", course_a.id, [("industry", "ind_a"), ("industry", "ind_b")])
-    course_b = add_course(session, "课程 B 赛道选品", "growth", 8, 40)
+    course_b = add_course(session, "课程 B 赛道选品", "operation", 8, 40)
     link(session, "course", course_b.id, [("track", "trk_a")])
     course_c = add_course(session, "课程 C 基础合规", "basic", 5, 3)
     link(session, "course", course_c.id, [("interest_topic", "itp_x")])

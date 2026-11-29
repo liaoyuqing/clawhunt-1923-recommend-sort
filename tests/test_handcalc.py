@@ -36,7 +36,7 @@ def build_fixture(session, org_id):
     course_b = make_course(
         session, org_id,
         title="课程 B 赛道选品",
-        category="growth",
+        category="operation",
         weight=8,
         start=TODAY + timedelta(days=40),
     )

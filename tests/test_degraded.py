@@ -68,6 +68,20 @@ def test_disabled_member_never_touches_tag_link(session, org_id):
     assert result.branch == BRANCH_DEGRADED
 
 
+def test_disabled_member_reads_no_enrollment(session, org_id):
+    """关闭个性化时连报名表都不读：已学课程是画像数据，退化排序用不上。"""
+    member = make_member(session, org_id, name="虚构会员壬", personalization=False, verified=True)
+    courses = seed_catalog(session, org_id)
+    complete(session, org_id, member, courses[0])
+    session.commit()
+
+    result = build_catalog(session, str(member.id), today=TODAY)
+
+    assert result.branch == BRANCH_DEGRADED
+    assert result.enrollment_reads == 0
+    assert result.tag_calls == 0
+
+
 def test_control_run_does_query_tags(session, org_id):
     """对照组：同一批数据、个性化开着时，标签确实被查了（否则主断言没意义）。"""
     member = make_member(session, org_id, name="虚构会员丙", personalization=True, verified=True)
@@ -83,6 +97,7 @@ def test_control_run_does_query_tags(session, org_id):
     assert result.tag_calls == 3
     assert result.member_tag_calls == 1
     assert result.course_tag_calls == 2
+    assert result.enrollment_reads == 1
 
 
 def test_unverified_member_also_degrades(session, org_id):
@@ -96,6 +111,25 @@ def test_unverified_member_also_degrades(session, org_id):
     assert result.tag_calls == 0
     assert bomb.calls == 0
     assert result.branch == BRANCH_DEGRADED
+
+
+def test_explicit_degraded_catalog_never_reads_anything_profile_like(session, org_id):
+    """兜底入口同样干净：不查标签、不读报名表，只按权重与开课日排序。"""
+    from app.service import build_degraded_catalog
+
+    member = make_member(session, org_id, name="虚构会员癸", personalization=True, verified=True)
+    courses = seed_catalog(session, org_id)
+    complete(session, org_id, member, courses[0])
+    link_tags(session, org_id, kind="member", subject_id=member.id, tags=[("industry", "ind_a")])
+    for item in courses:
+        link_tags(session, org_id, kind="course", subject_id=item.id, tags=[("industry", "ind_a")])
+    session.commit()
+
+    result = build_degraded_catalog(session, str(member.id), today=TODAY)
+    assert result.branch == BRANCH_DEGRADED
+    assert result.tag_calls == 0
+    assert result.enrollment_reads == 0
+    assert [entry.total for entry in result.entries] == [50, 30, 30]
 
 
 def test_degraded_order_is_weight_then_start_date(session, org_id):

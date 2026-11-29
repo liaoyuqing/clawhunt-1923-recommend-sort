@@ -14,7 +14,7 @@
 | Alembic | 1.14.0 | 迁移脚本在 `migrations/` |
 | PostgreSQL | 16.4 | 真实库跑通全部用例；未使用 SQLite |
 | psycopg | 3.2.3 | DSN 必须带 `+psycopg` 驱动名 |
-| pytest | 8.3.4 | 51 条用例 |
+| pytest | 8.3.4 | 53 条用例 |
 
 ## 二、安装与启动
 
@@ -69,7 +69,7 @@ pytest -q
 实测输出（本机 PostgreSQL 16.4）：
 
 ```
-51 passed in 3.09s
+53 passed in 2.74s
 ```
 
 退出码 0。用例分布：
@@ -77,7 +77,7 @@ pytest -q
 | 文件 | 条数 | 覆盖 |
 | --- | --- | --- |
 | `tests/test_score_rules.py` | 21 | 五条规则逐条、上限、边界、确定性、异常分支 |
-| `tests/test_degraded.py` | 8 | AC1：关闭个性化/未认证不查标签、退化排序、计数器自证 |
+| `tests/test_degraded.py` | 10 | AC1：关闭个性化/未认证不查标签、也不读报名表、退化排序、计数器自证 |
 | `tests/test_completed_last.py` | 6 | AC2：已完成置底、高权重反例、两门并列、registered 不算完成 |
 | `tests/test_handcalc.py` | 5 | AC3：手算总分、顺序、逐条明细、明细求和自洽 |
 | `tests/test_api.py` | 9 | 接口各分支，newest/hot 未被改坏 |
@@ -101,7 +101,9 @@ pytest -q
 
 ### 为什么关闭个性化时标签调用次数是 0
 
-标签是在打分函数内部按需查询的，不存在「先预加载会员标签再进函数」这种写法。退化分支在读完成员上下文（开关、认证态、已学课程）后立刻返回，既不构造标签仓库，也不调用任何标签查询。`docs/checks/ac1-no-profile.log` 用计数仓库与哨兵仓库两条证据同时证明这一点。
+标签是在打分函数内部按需查询的，不存在「先预加载会员标签再进函数」这种写法。退化分支只读会员隐私开关与认证态就返回，既不构造标签仓库，也不调用任何标签查询。
+
+更进一步，退化分支连报名表（`acad_enrollment`）都不读：关闭个性化的会员只需要 `sort_weight` 与开课日，已学课程属于画像数据。编排层先判断开关，未开启就直接跳过 `completed_courses()`，所以会员上下文里的已完成课程与已学类别都是空集合。`docs/checks/ac1-no-profile.log` 用计数仓库与哨兵仓库两条证据同时证明标签调用 0 次、报名表读取 0 次。
 
 ### 反向对照：把防线拆了会怎样
 
@@ -119,7 +121,9 @@ pytest -q
 | `page` | 否 | `1` | 从 1 开始 |
 | `page_size` | 否 | `20` | 受 `ACADEMY_PAGE_SIZE_MAX` 限制 |
 
-`recommended` 的响应带 `branch`（`personalized` 或 `degraded`）与 `tag_calls`，`items[]` 每行带 `total`、`completed` 与 `hits[]`（`rule` / `delta` / `detail`），可直接进排查日志。
+`recommended` 的响应带 `branch`（`personalized` 或 `degraded`）、`tag_calls` 与 `enrollment_reads`，`items[]` 每行带 `total`、`completed` 与 `hits[]`（`rule` / `delta` / `detail`），可直接进排查日志。
+
+接口对状态变化是稳的：`recommend_score()` 里那道「关闭个性化不得打分」的断言只是编排层的内部不变量，正常路径永远不会触发；即便会员在读上下文之后又把开关关掉，路由也会捕获该异常并退化为纯运营排序，返回 200 与 `branch=degraded`，不会冒出 500。
 
 `newest` 与 `hot` 保持原有行为：`newest` 按开课日倒序，`hot` 按 `sort_weight` 倒序。`tests/test_api.py` 里各有一条用例锁住它们。
 
@@ -150,7 +154,7 @@ app/repository.py   标签/课程仓库协议与 SQLAlchemy 实现、计数包�
 app/service.py      编排：决定分支、组装明细、写日志
 app/api.py          课程目录接口
 migrations/         Alembic 初始迁移
-tests/              51 条用例
+tests/              53 条用例
 docs/               规则手算与机器可读证据
 scripts/            证据生成脚本
 ```
