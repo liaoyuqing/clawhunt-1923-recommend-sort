@@ -7,4 +7,5 @@ AC3 | 课程 C 总分 | -87 | -87 | docs/checks/ac3-handcalc.log
 AC3 | 排序结果 | A,B,C | A,B,C | docs/checks/ac3-handcalc.log
 AC3 | 总分行之和等于总分 | True | True | docs/checks/ac3-handcalc.log
 
+SUMMARY course=A total=43 / B total=23 / C total=-87 order=A,B,C result=PASS
 RESULT=PASS

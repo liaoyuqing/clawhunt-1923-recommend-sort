@@ -7,4 +7,5 @@ AC1 | 注入的哨兵仓库被调用次数 | 0 | 0 | docs/checks/ac1-no-profile.
 AC1 | 对照组（个性化开启）标签查询次数 | >=1 | 3 | docs/checks/ac1-no-profile.log
 AC1 | 对照组走的分支 | personalized | personalized | docs/checks/ac1-no-profile.log
 
+SUMMARY personalization_enabled=false tag_link_calls=0 control_calls=3 result=PASS
 RESULT=PASS

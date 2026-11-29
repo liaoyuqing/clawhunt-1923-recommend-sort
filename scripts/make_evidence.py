@@ -94,9 +94,10 @@ def mark_complete(session, member, course) -> None:
     session.flush()
 
 
-def write(name: str, header: list[str], rows: list[str], tail: str = "RESULT=PASS") -> None:
+def write(name: str, header: list[str], rows: list[str], summary: str, tail: str = "RESULT=PASS") -> None:
+    """写一份机器可读日志：固定五列 + 一行汇总 + 末行 RESULT。"""
     OUT.mkdir(parents=True, exist_ok=True)
-    body = [header[0], "=" * len(header[0]), ""] + rows + ["", tail]
+    body = [header[0], "=" * len(header[0]), ""] + rows + ["", "SUMMARY " + summary, tail]
     (OUT / name).write_text("\n".join(body) + "\n", encoding="utf-8")
     print("WROTE " + name)
 
@@ -126,12 +127,13 @@ def ac1(session, engine) -> str:
         "AC1 | 对照组（个性化开启）标签查询次数 | >=1 | %d | docs/checks/ac1-no-profile.log" % control_result.tag_calls,
         "AC1 | 对照组走的分支 | personalized | %s | docs/checks/ac1-no-profile.log" % control_result.branch,
     ]
-    write("ac1-no-profile.log", HEAD, rows)
-    return "personalization_enabled=false tag_link_calls=%d control_calls=%d result=%s" % (
+    summary = "personalization_enabled=false tag_link_calls=%d control_calls=%d result=%s" % (
         refused_result.tag_calls,
         control_result.tag_calls,
         "PASS" if refused_result.tag_calls == 0 and control_result.tag_calls >= 1 else "FAIL",
     )
+    write("ac1-no-profile.log", HEAD, rows, summary)
+    return summary
 
 
 def ac2(session, engine) -> str:
@@ -155,10 +157,12 @@ def ac2(session, engine) -> str:
         "AC2 | 该行命中 completed_course 明细 | delta=-100 | %s | docs/checks/ac2-completed-last.log" % [h["delta"] for h in last.hits if h["rule"] == "completed_course"],
         "AC2 | 其余四门总分 | >0 | %s | docs/checks/ac2-completed-last.log" % [e.total for e in entries[:-1]],
     ]
-    write("ac2-completed-last.log", HEAD, rows)
-    return "completed_index=%d last_index=%d total=%d result=%s" % (
-        index, len(entries) - 1, last.total, "PASS" if index == len(entries) - 1 else "FAIL",
+    summary = "completed_index=%d last_index=%d total=%d completed_flag=%s result=%s" % (
+        index, len(entries) - 1, last.total, last.completed,
+        "PASS" if index == len(entries) - 1 else "FAIL",
     )
+    write("ac2-completed-last.log", HEAD, rows, summary)
+    return summary
 
 
 def ac3(session, engine) -> str:
@@ -187,10 +191,12 @@ def ac3(session, engine) -> str:
         "AC3 | 总分行之和等于总分 | True | %s | docs/checks/ac3-handcalc.log"
         % all(e.total == sum(h["delta"] for h in e.hits) for e in entries),
     ]
-    write("ac3-handcalc.log", HEAD, rows)
-    return "course=A total=%d / B total=%d / C total=%d order=%s" % (
+    summary = "course=A total=%d / B total=%d / C total=%d order=%s result=%s" % (
         totals[str(course_a.id)], totals[str(course_b.id)], totals[str(course_c.id)], ",".join(order),
+        "PASS" if (totals[str(course_a.id)], totals[str(course_b.id)], totals[str(course_c.id)]) == (43, 23, -87) else "FAIL",
     )
+    write("ac3-handcalc.log", HEAD, rows, summary)
+    return summary
 
 
 def main() -> int:

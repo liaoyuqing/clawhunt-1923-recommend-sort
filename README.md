@@ -14,7 +14,7 @@
 | Alembic | 1.14.0 | 迁移脚本在 `migrations/` |
 | PostgreSQL | 16.4 | 真实库跑通全部用例；未使用 SQLite |
 | psycopg | 3.2.3 | DSN 必须带 `+psycopg` 驱动名 |
-| pytest | 8.3.4 | 49 条用例 |
+| pytest | 8.3.4 | 51 条用例 |
 
 ## 二、安装与启动
 
@@ -69,7 +69,7 @@ pytest -q
 实测输出（本机 PostgreSQL 16.4）：
 
 ```
-49 passed in 3.25s
+51 passed in 3.09s
 ```
 
 退出码 0。用例分布：
@@ -81,6 +81,7 @@ pytest -q
 | `tests/test_completed_last.py` | 6 | AC2：已完成置底、高权重反例、两门并列、registered 不算完成 |
 | `tests/test_handcalc.py` | 5 | AC3：手算总分、顺序、逐条明细、明细求和自洽 |
 | `tests/test_api.py` | 9 | 接口各分支，newest/hot 未被改坏 |
+| `tests/test_reverse_control.py` | 2 | 反向对照：孪生错误实现下 AC1 / AC2 确实变红 |
 
 ## 四、规则说明
 
@@ -101,6 +102,10 @@ pytest -q
 ### 为什么关闭个性化时标签调用次数是 0
 
 标签是在打分函数内部按需查询的，不存在「先预加载会员标签再进函数」这种写法。退化分支在读完成员上下文（开关、认证态、已学课程）后立刻返回，既不构造标签仓库，也不调用任何标签查询。`docs/checks/ac1-no-profile.log` 用计数仓库与哨兵仓库两条证据同时证明这一点。
+
+### 反向对照：把防线拆了会怎样
+
+`tests/twin_impl.py` 里放两个刻意做坏的孪生实现，只被测试引用、不进生产路径。`LoopholeService` 在分支判断之前就调用 `tags_for_member()`，会员关了个性化照样查一次标签——`test_preloading_tags_breaks_ac1` 断言它的 `tag_calls >= 1`，而正确实现的读数是 0。`ScoreOnlyRanker` 只按总分降序、不给已完成分区——`test_score_only_ranking_breaks_ac2` 造一门权重 120 的已完成课程，断言它在坏排序下回到第一位。两条用例断言的是「坏实现确实坏了」，正向用例的通过因此才有意义。
 
 ## 五、接口
 
@@ -145,7 +150,7 @@ app/repository.py   标签/课程仓库协议与 SQLAlchemy 实现、计数包�
 app/service.py      编排：决定分支、组装明细、写日志
 app/api.py          课程目录接口
 migrations/         Alembic 初始迁移
-tests/              49 条用例
+tests/              51 条用例
 docs/               规则手算与机器可读证据
 scripts/            证据生成脚本
 ```

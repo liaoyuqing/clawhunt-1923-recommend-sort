@@ -6,4 +6,5 @@ AC2 | 该行 completed 标记 | True | True | docs/checks/ac2-completed-last.log
 AC2 | 该行命中 completed_course 明细 | delta=-100 | [-100] | docs/checks/ac2-completed-last.log
 AC2 | 其余四门总分 | >0 | [68, 58, 48, 38] | docs/checks/ac2-completed-last.log
 
+SUMMARY completed_index=4 last_index=4 total=-22 completed_flag=True result=PASS
 RESULT=PASS
