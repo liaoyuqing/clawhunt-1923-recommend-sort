@@ -1,0 +1,9 @@
+AC编号 | 状态项 | 期望值 | 实测值 | 证据文件
+=============================
+
+AC2 | 已完成课程的数组下标 | 4 | 4 | docs/checks/ac2-completed-last.log
+AC2 | 该行 completed 标记 | True | True | docs/checks/ac2-completed-last.log
+AC2 | 该行命中 completed_course 明细 | delta=-100 | [-100] | docs/checks/ac2-completed-last.log
+AC2 | 其余四门总分 | >0 | [68, 58, 48, 38] | docs/checks/ac2-completed-last.log
+
+RESULT=PASS

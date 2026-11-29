@@ -1,0 +1,10 @@
+AC编号 | 状态项 | 期望值 | 实测值 | 证据文件
+=============================
+
+AC3 | 课程 A 总分 | 43 | 43 | docs/checks/ac3-handcalc.log
+AC3 | 课程 B 总分 | 23 | 23 | docs/checks/ac3-handcalc.log
+AC3 | 课程 C 总分 | -87 | -87 | docs/checks/ac3-handcalc.log
+AC3 | 排序结果 | A,B,C | A,B,C | docs/checks/ac3-handcalc.log
+AC3 | 总分行之和等于总分 | True | True | docs/checks/ac3-handcalc.log
+
+RESULT=PASS
